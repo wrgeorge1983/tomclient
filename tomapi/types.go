@@ -1,16 +1,15 @@
 package tomapi
 
-import "time"
+import "encoding/json"
 
-// JobResponse represents the response from job-based API calls
+// JobResponse is the state of a job, and its result once it has one
 type JobResponse struct {
-	ID          string     `json:"id"`
-	Status      string     `json:"status"`
-	Result      string     `json:"result,omitempty"`
-	Error       string     `json:"error,omitempty"`
-	CreatedAt   time.Time  `json:"created_at"`
-	StartedAt   *time.Time `json:"started_at,omitempty"`
-	CompletedAt *time.Time `json:"completed_at,omitempty"`
+	JobID        string          `json:"job_id"`
+	Status       string          `json:"status"`
+	Result       json.RawMessage `json:"result"`
+	Attempts     int             `json:"attempts"`
+	Error        string          `json:"error"`
+	ErrorSummary string          `json:"error_summary"`
 }
 
 // DeviceConfig represents a device configuration from inventory
@@ -44,7 +43,7 @@ type SendCommandRequest struct {
 	Template     *string `json:"template,omitempty"`
 	IncludeRaw   bool    `json:"include_raw,omitempty"`
 	Timeout      int     `json:"timeout,omitempty"`
-	UseCache     bool    `json:"use_cache,omitempty"`
+	UseCache     bool    `json:"use_cache"`
 	CacheTTL     *int    `json:"cache_ttl,omitempty"`
 	CacheRefresh bool    `json:"cache_refresh,omitempty"`
 	Username     *string `json:"username,omitempty"`
@@ -70,11 +69,16 @@ type SendCommandsRequest struct {
 	Timeout      int           `json:"timeout,omitempty"`
 	Retries      int           `json:"retries,omitempty"`
 	MaxQueueWait int           `json:"max_queue_wait,omitempty"`
-	UseCache     bool          `json:"use_cache,omitempty"`
+	UseCache     bool          `json:"use_cache"`
 	CacheRefresh bool          `json:"cache_refresh,omitempty"`
 	CacheTTL     *int          `json:"cache_ttl,omitempty"`
 	Username     *string       `json:"username,omitempty"`
 	Password     *string       `json:"password,omitempty"`
+
+	// These replace the device's inventory values. With a driver and a
+	// credential the host need not be in inventory.
+	AdapterDriver string `json:"adapter_driver,omitempty"`
+	CredentialID  string `json:"credential_id,omitempty"`
 }
 
 // RawCommandRequest is the request body for POST /raw/send_netmiko_command and /raw/send_scrapli_command

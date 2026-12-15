@@ -104,12 +104,12 @@ var cacheInvalidateCmd = &cobra.Command{
 		}
 
 		// Try to get device list from inventory cache for autocomplete
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
 
-		cache, err := auth.LoadInventoryCache(cfg.ConfigDir)
+		cache, err := auth.LoadInventoryCache(cfg.ConfigDir, getAPIURL(cfg))
 		if err != nil || cache == nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}

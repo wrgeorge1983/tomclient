@@ -35,7 +35,7 @@ Used for shell autocomplete and quick device name lookups.`,
   sudo tomclient inventory --update-hosts # Update /etc/hosts with all devices`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return fmt.Errorf("failed to load config: %w", err)
 		}
@@ -52,7 +52,7 @@ Used for shell autocomplete and quick device name lookups.`,
 				return err
 			}
 		} else {
-			cache, err := auth.LoadInventoryCache(cfg.ConfigDir)
+			cache, err := auth.LoadInventoryCache(cfg.ConfigDir, getAPIURL(cfg))
 			if err != nil {
 				return fmt.Errorf("failed to load cache: %w", err)
 			}
@@ -101,12 +101,7 @@ Used for shell autocomplete and quick device name lookups.`,
 }
 
 func fetchAndCacheInventory(cfg *auth.Config) ([]string, error) {
-	finalAPIURL := apiURL
-	if apiURL == getDefaultAPIURL() && cfg.APIURL != "" {
-		finalAPIURL = cfg.APIURL
-	}
-
-	client := createClient(finalAPIURL, cfg)
+	client := createClient(getAPIURL(cfg), cfg)
 
 	inventory, err := client.ExportInventory("")
 	if err != nil {
@@ -121,7 +116,7 @@ func fetchAndCacheInventory(cfg *auth.Config) ([]string, error) {
 	sort.Strings(devices)
 
 	ttl := auth.GetCacheTTL()
-	if err := auth.SaveInventoryCache(cfg.ConfigDir, devices, ttl); err != nil {
+	if err := auth.SaveInventoryCache(cfg.ConfigDir, getAPIURL(cfg), devices, ttl); err != nil {
 		return nil, fmt.Errorf("failed to save cache: %w", err)
 	}
 
@@ -134,7 +129,7 @@ var inventoryClearCmd = &cobra.Command{
 	Long:  `Remove the cached inventory file. Next inventory lookup will fetch fresh data from the API.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return fmt.Errorf("failed to load config: %w", err)
 		}

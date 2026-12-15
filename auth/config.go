@@ -88,7 +88,14 @@ func GetConfigPath(configDir string) string {
 	return filepath.Join(configDir, "config.json")
 }
 
+// LoadConfig loads the active profile, with environment variables applied.
 func LoadConfig(configDir string) (*Config, error) {
+	return LoadConfigForProfile(configDir, "")
+}
+
+// LoadConfigForProfile loads the named profile whichever one is active, with
+// environment variables applied. No name means the active one.
+func LoadConfigForProfile(configDir, profile string) (*Config, error) {
 	cfg := &Config{
 		ConfigDir:         configDir,
 		AuthMode:          AuthModeNone,
@@ -104,7 +111,9 @@ func LoadConfig(configDir string) (*Config, error) {
 	}
 
 	configPath := GetConfigPath(cfg.ConfigDir)
-	if _, err := os.Stat(configPath); err == nil {
+	if profile != "" {
+		cfg.Include = "config-" + profile + ".json"
+	} else if _, err := os.Stat(configPath); err == nil {
 		data, err := os.ReadFile(configPath)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read config file: %w", err)
@@ -123,6 +132,9 @@ func LoadConfig(configDir string) (*Config, error) {
 		}
 		includePath := filepath.Join(cfg.ConfigDir, cfg.Include)
 		data, err := os.ReadFile(includePath)
+		if profile != "" && os.IsNotExist(err) {
+			return nil, fmt.Errorf("profile '%s' does not exist", profile)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("failed to read included config file '%s': %w", cfg.Include, err)
 		}
@@ -192,10 +204,10 @@ func (c *Config) Validate() error {
 	switch c.AuthMode {
 	case AuthModeNone:
 		if c.APIKey != "" {
-			fmt.Println("Warning: TOM_API_KEY is set but auth_mode is 'none' - API key will not be used")
+			fmt.Fprintln(os.Stderr, "Warning: TOM_API_KEY is set but auth_mode is 'none' - API key will not be used")
 		}
 		if c.OAuthClientID != "" || c.OAuthDiscoveryURL != "" {
-			fmt.Println("Warning: OAuth config is set but auth_mode is 'none' - OAuth will not be used")
+			fmt.Fprintln(os.Stderr, "Warning: OAuth config is set but auth_mode is 'none' - OAuth will not be used")
 		}
 		return nil
 
@@ -204,7 +216,7 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("auth_mode is 'api_key' but TOM_API_KEY is not set")
 		}
 		if c.OAuthClientID != "" || c.OAuthDiscoveryURL != "" {
-			fmt.Println("Warning: OAuth config is set but auth_mode is 'api_key' - OAuth will not be used")
+			fmt.Fprintln(os.Stderr, "Warning: OAuth config is set but auth_mode is 'api_key' - OAuth will not be used")
 		}
 		return nil
 
@@ -216,7 +228,7 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("auth_mode is 'jwt' but TOM_OAUTH_DISCOVERY_URL is not set")
 		}
 		if c.APIKey != "" {
-			fmt.Println("Warning: TOM_API_KEY is set but auth_mode is 'jwt' - API key will not be used")
+			fmt.Fprintln(os.Stderr, "Warning: TOM_API_KEY is set but auth_mode is 'jwt' - API key will not be used")
 		}
 
 		provider, err := providers.GetProvider(c.OAuthProvider)
