@@ -131,7 +131,7 @@ tomclient run 192.0.2.9 "show version" --driver cisco_ios --credential default
 
 **Exit status:** 0 when every command ran, 1 when not, 2 when there was no result in time and the commands may still run. A command that the device rejects still ran.
 
-Finding devices by address or in any case, `--driver`, `--credential`, and answering confirmations need a Tom release after 1.4.16.
+Finding devices by address or in any case, `--driver`, `--credential`, and answering confirmations need Tom 1.4.17 or later.
 
 ### Device Commands
 
