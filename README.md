@@ -104,9 +104,38 @@ tomclient auth status
 tomclient auth logout
 ```
 
+### Run Commands
+
+Run commands on a device and print what it answers:
+
+```bash
+tomclient run <device> <command>... [flags]
+
+# Examples
+tomclient run router1 "show version"
+tomclient run 192.0.2.1 "show clock" "show ip bgp summary"
+tomclient run fw1 "configure" "show template" -t 120 > template.txt
+tomclient run router1 "clear counters" "y"
+tomclient run 192.0.2.9 "show version" --driver cisco_ios --credential default
+```
+
+- The device is a name from inventory, in any case, or an IP address. A host that is not in inventory needs `--driver` and `--credential`.
+- The commands run in order, in one session. A command can change the mode for the ones after it. When a command asks for confirmation, the next one is sent as the answer.
+- Output always comes from the device, never from Tom's cache, and commands are never retried.
+- Only output goes to stdout. With more than one command, each output has a `### command ###` line above it.
+
+**Flags:**
+- `-t, --timeout int` - Seconds the commands may take in all, including connecting (default: 60)
+- `--driver string` - Use this driver instead of the one in inventory
+- `--credential string` - Log in with this credential instead of the one in inventory
+
+**Exit status:** 0 when every command ran, 1 when not, 2 when there was no result in time and the commands may still run. A command that the device rejects still ran.
+
+Finding devices by address or in any case, `--driver`, `--credential`, and answering confirmations need a Tom release after 1.4.16.
+
 ### Device Commands
 
-Execute commands on network devices:
+Run a single command, with control over caching, credentials and output format:
 
 ```bash
 tomclient device <device-name> <command> [flags]
@@ -118,7 +147,7 @@ tomclient device router2 "show ip route" --raw
 ```
 
 **Flags:**
-- `-t, --timeout int` - Command timeout in seconds (default: 10)
+- `-t, --timeout int` - Seconds the command may take, including connecting (default: 10)
 - `-w, --wait` - Wait for command completion (default: true)
 - `-r, --raw` - Return raw output (default: true)
 - `-u, --username string` - Override username
@@ -256,6 +285,7 @@ Available on all commands:
 
 - `-a, --api-url string` - Tom API server URL
 - `--config-dir string` - Config directory path
+- `--profile string` - Configuration profile to use instead of the active one (or set `TOM_PROFILE`)
 - `-h, --help` - Help for command
 
 ## Authentication Modes

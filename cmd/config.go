@@ -90,7 +90,7 @@ var configShowCmd = &cobra.Command{
 	Short: "Show the current configuration",
 	Long:  `Display the current active configuration (with environment variables applied).`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return fmt.Errorf("failed to load config: %w", err)
 		}
@@ -99,6 +99,9 @@ var configShowCmd = &cobra.Command{
 		currentProfile, err := auth.GetCurrentProfile(configDir)
 		if err != nil {
 			return fmt.Errorf("failed to get current profile: %w", err)
+		}
+		if profile != "" {
+			currentProfile = profile
 		}
 
 		if currentProfile != "" {

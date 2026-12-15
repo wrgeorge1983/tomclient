@@ -9,6 +9,7 @@ import (
 )
 
 type InventoryCache struct {
+	APIURL    string    `json:"api_url"`
 	Devices   []string  `json:"devices"`
 	CachedAt  time.Time `json:"cached_at"`
 	ExpiresAt time.Time `json:"expires_at"`
@@ -30,7 +31,8 @@ func GetCacheTTL() time.Duration {
 	return 1 * time.Hour
 }
 
-func LoadInventoryCache(configDir string) (*InventoryCache, error) {
+// LoadInventoryCache returns the devices cached from the Tom at apiURL, or nil.
+func LoadInventoryCache(configDir, apiURL string) (*InventoryCache, error) {
 	cachePath := GetCachePath(configDir)
 
 	data, err := os.ReadFile(cachePath)
@@ -46,14 +48,14 @@ func LoadInventoryCache(configDir string) (*InventoryCache, error) {
 		return nil, fmt.Errorf("failed to parse cache file: %w", err)
 	}
 
-	if time.Now().After(cache.ExpiresAt) {
+	if cache.APIURL != apiURL || time.Now().After(cache.ExpiresAt) {
 		return nil, nil
 	}
 
 	return &cache, nil
 }
 
-func SaveInventoryCache(configDir string, devices []string, ttl time.Duration) error {
+func SaveInventoryCache(configDir, apiURL string, devices []string, ttl time.Duration) error {
 	if configDir == "" {
 		configDir = GetConfigDir()
 	}
@@ -63,6 +65,7 @@ func SaveInventoryCache(configDir string, devices []string, ttl time.Duration) e
 	}
 
 	cache := InventoryCache{
+		APIURL:    apiURL,
 		Devices:   devices,
 		CachedAt:  time.Now(),
 		ExpiresAt: time.Now().Add(ttl),

@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 )
 
 // SendDeviceCommand sends a command to a device and returns the result
 func (c *Client) SendDeviceCommand(deviceName, command string, wait bool, rawOutput bool, timeout int, useCache bool, cacheTTL *int, cacheRefresh bool) (string, error) {
-	apiURL := fmt.Sprintf("%s/api/device/%s/send_command", c.BaseURL, deviceName)
+	apiURL := fmt.Sprintf("%s/api/device/%s/send_command", c.BaseURL, url.PathEscape(deviceName))
 
 	reqBody := SendCommandRequest{
 		Command:      command,
@@ -28,7 +29,7 @@ func (c *Client) SendDeviceCommand(deviceName, command string, wait bool, rawOut
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("API returned status code: %d - %s", resp.StatusCode, string(body))
+		return "", newAPIError(resp.StatusCode, body)
 	}
 
 	body, err := io.ReadAll(resp.Body)
@@ -52,29 +53,27 @@ func extractCommandOutput(body []byte, command string) (string, error) {
 		return result, nil
 	}
 
-	// Try to parse as a JobResponse with command_data
-	var jobResp struct {
-		Result interface{} `json:"result"`
+	var job JobResponse
+	if err := json.Unmarshal(body, &job); err != nil {
+		return "", fmt.Errorf("failed to parse response: %w", err)
 	}
-	if err := json.Unmarshal(body, &jobResp); err != nil {
-		return string(body), nil
+	if !job.Finished() {
+		return "", fmt.Errorf("no result in time, job %s is %s", job.JobID, job.Status)
 	}
-
-	// Check if result contains command data
-	if resultMap, ok := jobResp.Result.(map[string]interface{}); ok {
-		if data, ok := resultMap["data"].(map[string]interface{}); ok {
-			if output, ok := data[command].(string); ok {
-				return output, nil
-			}
-		}
+	if job.Status != "COMPLETE" {
+		return "", fmt.Errorf("%s", job.FailureReason())
 	}
 
-	return string(body), nil
+	outputs, err := job.Outputs([]string{command})
+	if err != nil {
+		return "", err
+	}
+	return outputs[0], nil
 }
 
 // SendDeviceCommandWithAuth sends a command to a device with credential override
 func (c *Client) SendDeviceCommandWithAuth(deviceName, command, username, password string, wait bool, rawOutput bool, timeout int, useCache bool, cacheTTL *int, cacheRefresh bool) (string, error) {
-	apiURL := fmt.Sprintf("%s/api/device/%s/send_command", c.BaseURL, deviceName)
+	apiURL := fmt.Sprintf("%s/api/device/%s/send_command", c.BaseURL, url.PathEscape(deviceName))
 
 	reqBody := SendCommandRequest{
 		Command:      command,
@@ -100,7 +99,7 @@ func (c *Client) SendDeviceCommandWithAuth(deviceName, command, username, passwo
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("API returned status code: %d - %s", resp.StatusCode, string(body))
+		return "", newAPIError(resp.StatusCode, body)
 	}
 
 	body, err := io.ReadAll(resp.Body)

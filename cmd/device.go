@@ -32,12 +32,12 @@ Supports credential override and timeout configuration.`,
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
 
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
 
-		cache, err := auth.LoadInventoryCache(cfg.ConfigDir)
+		cache, err := auth.LoadInventoryCache(cfg.ConfigDir, getAPIURL(cfg))
 		if err != nil || cache == nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
@@ -51,7 +51,7 @@ Supports credential override and timeout configuration.`,
 		command := args[1]
 
 		// Load config to get cache defaults
-		cfg, _ := auth.LoadConfig(configDir)
+		cfg, _ := loadConfig()
 
 		// Determine cache settings
 		useCache := cfg.CacheEnabled // default from config
@@ -91,7 +91,7 @@ func init() {
 	rootCmd.AddCommand(deviceCmd)
 
 	// POSIX-style flags with both long and short versions
-	deviceCmd.Flags().IntVarP(&deviceTimeout, "timeout", "t", 10, "Command timeout in seconds")
+	deviceCmd.Flags().IntVarP(&deviceTimeout, "timeout", "t", 10, "Seconds the command may take, including connecting")
 	deviceCmd.Flags().BoolVarP(&deviceWait, "wait", "w", true, "Wait for command completion")
 	deviceCmd.Flags().BoolVarP(&deviceRaw, "raw", "r", true, "Return raw command output")
 

@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -12,6 +13,7 @@ import (
 var (
 	apiURL    string
 	configDir string
+	profile   string
 	client    *tomapi.Client
 	Version   = "3.1.1"
 )
@@ -33,29 +35,26 @@ Features:
 			return
 		}
 
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
-			fmt.Printf("Error loading config: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Error loading config: %v\n", err)
 			os.Exit(1)
 		}
 
 		if err := cfg.Validate(); err != nil {
-			fmt.Printf("Configuration error: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Configuration error: %v\n", err)
 			os.Exit(1)
 		}
 
-		finalAPIURL := apiURL
-		if apiURL == getDefaultAPIURL() && cfg.APIURL != "" {
-			finalAPIURL = cfg.APIURL
-		}
-
-		authProvider := auth.NewCLIAuthProvider(cfg)
-		client = tomapi.NewClient(finalAPIURL, authProvider)
+		client = createClient(getAPIURL(cfg), cfg)
 	},
 }
 
 func Execute() {
 	err := rootCmd.Execute()
+	if errors.Is(err, errNoResultYet) {
+		os.Exit(2)
+	}
 	if err != nil {
 		os.Exit(1)
 	}
@@ -64,6 +63,11 @@ func Execute() {
 func init() {
 	rootCmd.PersistentFlags().StringVarP(&apiURL, "api-url", "a", getDefaultAPIURL(), "Tom API server URL")
 	rootCmd.PersistentFlags().StringVar(&configDir, "config-dir", auth.GetConfigDir(), "Config directory path")
+	rootCmd.PersistentFlags().StringVar(&profile, "profile", os.Getenv("TOM_PROFILE"), "Configuration profile to use instead of the active one")
+}
+
+func loadConfig() (*auth.Config, error) {
+	return auth.LoadConfigForProfile(configDir, profile)
 }
 
 func getDefaultAPIURL() string {
@@ -75,7 +79,7 @@ func getDefaultAPIURL() string {
 
 func handleError(err error) {
 	if err != nil {
-		fmt.Printf("Error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 }

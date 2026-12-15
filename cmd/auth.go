@@ -22,7 +22,7 @@ var authLoginCmd = &cobra.Command{
 Opens a browser window for authentication with your identity provider.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return fmt.Errorf("failed to load config: %w", err)
 		}
@@ -45,7 +45,7 @@ var authStatusCmd = &cobra.Command{
 	Long:  `Display current authentication configuration and token status.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return fmt.Errorf("failed to load config: %w", err)
 		}
@@ -111,7 +111,7 @@ var authLogoutCmd = &cobra.Command{
 	Long:  `Remove the stored OAuth token. You will need to run 'auth login' again to authenticate.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return fmt.Errorf("failed to load config: %w", err)
 		}
@@ -131,7 +131,7 @@ var authRecordCmd = &cobra.Command{
 	Long:  `Send a request to the Tom API to record JWT token for testing.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		cfg, err := auth.LoadConfig(configDir)
+		cfg, err := loadConfig()
 		if err != nil {
 			return fmt.Errorf("failed to load config: %w", err)
 		}

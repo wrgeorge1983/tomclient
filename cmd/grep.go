@@ -111,7 +111,7 @@ func resolveDevices() ([]string, error) {
 		return devices, nil
 	}
 
-	cfg, err := auth.LoadConfig(configDir)
+	cfg, err := loadConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load config: %w", err)
 	}
@@ -130,7 +130,7 @@ func resolveDevices() ([]string, error) {
 		return devices, nil
 	}
 
-	cache, err := auth.LoadInventoryCache(cfg.ConfigDir)
+	cache, err := auth.LoadInventoryCache(cfg.ConfigDir, getAPIURL(cfg))
 	if err != nil {
 		return nil, fmt.Errorf("failed to load inventory cache: %w", err)
 	}
