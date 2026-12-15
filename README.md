@@ -120,6 +120,7 @@ tomclient run 192.0.2.9 "show version" --driver cisco_ios --credential default
 ```
 
 - The device is a name from inventory, in any case, or an IP address. A host that is not in inventory needs `--driver` and `--credential`.
+- With `--resolve` the device is a DNS name. See [DNS Names](#dns-names).
 - The commands run in order, in one session. A command can change the mode for the ones after it. When a command asks for confirmation, the next one is sent as the answer.
 - Output always comes from the device, never from Tom's cache, and commands are never retried.
 - Only output goes to stdout. With more than one command, each output has a `### command ###` line above it.
@@ -132,6 +133,18 @@ tomclient run 192.0.2.9 "show version" --driver cisco_ios --credential default
 **Exit status:** 0 when every command ran, 1 when not, 2 when there was no result in time and the commands may still run. A command that the device rejects still ran.
 
 Finding devices by address or in any case, `--driver`, `--credential`, and answering confirmations need Tom 1.4.17 or later.
+
+### DNS Names
+
+By default tomclient sends a device name to Tom as it is. With `--resolve` it looks the name up in DNS on this machine first, and sends the address:
+
+```bash
+tomclient run router1.example.com "show version" --resolve
+```
+
+This applies to `run`, `device` and `grep --devices`. To make it the default for a profile, set `"resolve_dns": true` in its file, or set `TOM_RESOLVE_DNS=true`. `--resolve=false` turns it off for one call, for a device that is only known by its inventory name.
+
+There is no fallback from one to the other. A name that does not resolve, or that has more than one address, is an error.
 
 ### Device Commands
 
@@ -277,6 +290,7 @@ Environment variables can override config file settings:
 | `TOM_OAUTH_REDIRECT_PORT` | `8899` | OAuth callback port |
 | `TOM_OAUTH_SCOPES` | `openid email profile` | OAuth scopes |
 | `TOM_CONFIG_DIR` | `~/.tom` | Config directory path |
+| `TOM_RESOLVE_DNS` | `false` | Look device names up in DNS and send Tom the address |
 | `TOM_CACHE_TTL` | `1h` | Inventory cache TTL (duration: 30m, 2h, etc.) |
 
 ### Global Flags
@@ -286,6 +300,7 @@ Available on all commands:
 - `-a, --api-url string` - Tom API server URL
 - `--config-dir string` - Config directory path
 - `--profile string` - Configuration profile to use instead of the active one (or set `TOM_PROFILE`)
+- `--resolve` - Look the device name up in DNS here, and give Tom its address
 - `-h, --help` - Help for command
 
 ## Authentication Modes

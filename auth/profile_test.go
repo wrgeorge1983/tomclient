@@ -45,3 +45,32 @@ func TestInventoryCacheBelongsToOneServer(t *testing.T) {
 		t.Errorf("got %v, %v", cache, err)
 	}
 }
+
+func TestResolveDNSIsOffUnlessTheProfileOrEnvironmentTurnsItOn(t *testing.T) {
+	dir := t.TempDir()
+	for name, resolve := range map[string]bool{"off": false, "on": true} {
+		if err := SaveProfile(&Config{AuthMode: AuthModeNone, ResolveDNS: resolve}, dir, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cases := []struct {
+		profile, environment string
+		want                 bool
+	}{
+		{"off", "", false},
+		{"on", "", true},
+		{"off", "true", true},
+		{"on", "false", false},
+	}
+	for _, c := range cases {
+		t.Setenv("TOM_RESOLVE_DNS", c.environment)
+		cfg, err := LoadConfigForProfile(dir, c.profile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.ResolveDNS != c.want {
+			t.Errorf("profile %s, environment %q: got %v", c.profile, c.environment, cfg.ResolveDNS)
+		}
+	}
+}

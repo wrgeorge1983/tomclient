@@ -166,3 +166,28 @@ func (c *Client) ListFilters() (map[string]string, error) {
 
 	return filters, nil
 }
+
+// ListCredentials gets the names of the credentials Tom can log in with
+func (c *Client) ListCredentials() ([]string, error) {
+	resp, err := c.makeRequest("GET", c.BaseURL+"/api/credentials")
+	if err != nil {
+		return nil, fmt.Errorf("failed to make request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response: %w", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, newAPIError(resp.StatusCode, body)
+	}
+
+	var result struct {
+		Credentials []string `json:"credentials"`
+	}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("failed to parse JSON: %w", err)
+	}
+	return result.Credentials, nil
+}

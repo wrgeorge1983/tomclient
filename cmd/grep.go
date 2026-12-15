@@ -173,7 +173,15 @@ func queryDevice(device string, re *regexp.Regexp) grepResult {
 		command = "show running-config"
 	}
 
-	output, err := client.SendDeviceCommand(device, command, true, true, 0, !grepNoCache, nil, false)
+	target := device
+	if grepDevices != "" {
+		var err error
+		if target, err = deviceTarget(device); err != nil {
+			return grepResult{Device: device, Error: err}
+		}
+	}
+
+	output, err := client.SendDeviceCommand(target, command, true, true, 0, !grepNoCache, nil, false)
 	if err != nil {
 		return grepResult{Device: device, Error: err}
 	}

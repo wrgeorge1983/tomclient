@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"tomclient/auth/providers"
@@ -33,6 +34,7 @@ type Config struct {
 	OAuthUseRefresh   bool     `json:"oauth_use_refresh,omitempty"`
 	CacheEnabled      bool     `json:"cache_enabled,omitempty"`
 	CacheTTL          int      `json:"cache_ttl,omitempty"`
+	ResolveDNS        bool     `json:"resolve_dns,omitempty"`
 	ConfigDir         string   `json:"-"`
 }
 
@@ -183,6 +185,13 @@ func LoadConfigForProfile(configDir, profile string) (*Config, error) {
 		} else {
 			cfg.CacheEnabled = true
 		}
+	}
+	if resolve := os.Getenv("TOM_RESOLVE_DNS"); resolve != "" {
+		value, err := strconv.ParseBool(resolve)
+		if err != nil {
+			return nil, fmt.Errorf("TOM_RESOLVE_DNS must be true or false, not '%s'", resolve)
+		}
+		cfg.ResolveDNS = value
 	}
 	if cacheTTL := os.Getenv("TOM_CACHE_TTL"); cacheTTL != "" {
 		fmt.Sscanf(cacheTTL, "%d", &cfg.CacheTTL)

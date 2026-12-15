@@ -30,8 +30,9 @@ var runCmd = &cobra.Command{
 	Short: "Run commands on a device and print their output",
 	Long: `Run commands on a device, in order and in one session, and print their output.
 
-The device is a name from inventory, in any case, or an IP address. A host that
-is not in inventory needs --driver and --credential.
+The device is a name from inventory, in any case, or an IP address. With
+--resolve it is a DNS name, which is looked up on this machine. A host that is
+not in inventory needs --driver and --credential.
 
 A command can change the mode for the ones after it. When a command asks for
 confirmation, the next one is sent as the answer.
@@ -44,6 +45,7 @@ Exit status: 0 when every command ran, 1 when not, 2 when there was no result
 in time and the commands may still run.`,
 	Example: `  tomclient run router1 "show version"
   tomclient run 192.0.2.1 "show clock" "show ip bgp summary"
+  tomclient run router1.example.com "show clock" --resolve
   tomclient run fw1 "configure" "show template" -t 120 > template.txt
   tomclient run router1 "clear counters" "y"
   tomclient run 192.0.2.9 "show version" --driver cisco_ios --credential default`,
@@ -64,13 +66,17 @@ in time and the commands may still run.`,
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cmd.SilenceUsage = true
-		device, commands := args[0], args[1:]
+		commands := args[1:]
+		device, err := deviceTarget(args[0])
+		if err != nil {
+			return err
+		}
 
 		outputs, err := runCommands(client, device, commands)
 
 		var problem *tomapi.APIError
 		if errors.As(err, &problem) && problem.StatusCode == http.StatusNotFound {
-			return fmt.Errorf("%s is not in Tom's inventory; to connect to it anyway, give --driver and --credential%s", device, suggestDevices(device))
+			return notInInventory(args[0], device)
 		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", device, err)
@@ -131,6 +137,18 @@ func printOutputs(out io.Writer, commands, outputs []string) {
 			fmt.Fprintln(out, output)
 		}
 	}
+}
+
+// notInInventory says what it takes to reach a device that Tom does not know.
+func notInInventory(name, target string) error {
+	if target != name {
+		name = fmt.Sprintf("%s (%s)", name, target)
+	}
+	message := name + " is not in Tom's inventory; to connect to it anyway, give --driver and --credential"
+	if credentials, err := client.ListCredentials(); err == nil && len(credentials) > 0 {
+		message += "\nCredentials: " + strings.Join(credentials, ", ")
+	}
+	return errors.New(message + suggestDevices(target))
 }
 
 // suggestDevices names the devices in inventory that contain what was asked for.

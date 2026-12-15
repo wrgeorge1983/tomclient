@@ -47,7 +47,8 @@ Supports credential override and timeout configuration.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		cmd.SilenceUsage = true
 
-		deviceName := args[0]
+		deviceName, err := deviceTarget(args[0])
+		handleError(err)
 		command := args[1]
 
 		// Load config to get cache defaults
@@ -69,7 +70,6 @@ Supports credential override and timeout configuration.`,
 		}
 
 		var result string
-		var err error
 
 		if deviceUser != "" || devicePass != "" {
 			result, err = client.SendDeviceCommandWithAuth(

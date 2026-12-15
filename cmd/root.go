@@ -14,6 +14,7 @@ var (
 	apiURL    string
 	configDir string
 	profile   string
+	resolve   bool
 	client    *tomapi.Client
 	Version   = "3.2.0"
 )
@@ -47,6 +48,9 @@ Features:
 		}
 
 		client = createClient(getAPIURL(cfg), cfg)
+		if !cmd.Flags().Changed("resolve") {
+			resolve = cfg.ResolveDNS
+		}
 	},
 }
 
@@ -64,6 +68,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVarP(&apiURL, "api-url", "a", getDefaultAPIURL(), "Tom API server URL")
 	rootCmd.PersistentFlags().StringVar(&configDir, "config-dir", auth.GetConfigDir(), "Config directory path")
 	rootCmd.PersistentFlags().StringVar(&profile, "profile", os.Getenv("TOM_PROFILE"), "Configuration profile to use instead of the active one")
+	rootCmd.PersistentFlags().BoolVar(&resolve, "resolve", false, "Look the device name up in DNS here, and give Tom its address (default from the profile's resolve_dns)")
 }
 
 func loadConfig() (*auth.Config, error) {
