@@ -15,7 +15,7 @@ var (
 	configDir string
 	profile   string
 	client    *tomapi.Client
-	Version   = "3.1.1"
+	Version   = "3.2.0"
 )
 
 var rootCmd = &cobra.Command{
