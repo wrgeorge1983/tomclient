@@ -497,6 +497,15 @@ ssh router<TAB>
 
 See [AUTOCOMPLETE.md](AUTOCOMPLETE.md) for complete setup guide, troubleshooting, and advanced usage.
 
+## Pending Tom API Changes
+
+Changes in Tom 1.4.16 that this client does not fully reflect yet.
+
+- **`timeout` has a precise meaning.** It is the number of seconds each attempt may spend on the device, including connecting. With `wait=true` it is also how long the request waits for a result. A command may now use all of it. Before, Tom gave up on a command after 10 seconds (Netmiko) or 30 (Scrapli) whatever `timeout` said.
+  - `RawCommandRequest` in `tomapi/types.go` has no `Timeout` field, so raw commands always get the default of 10 seconds.
+- **`adapter_options` on device requests.** `send_command`, `send_commands` and `send_configs` accept an object of connection options that apply to that request only, on top of the device's inventory options. The raw endpoints already accepted it. No request type in `tomapi/types.go` has the field, and there is no flag for it. An unknown option is a 400.
+- **Jobs for one device run in the order Tom accepted them.** No client change is needed. With `grep --parallel` and similar, several requests for the same device now queue strictly in order.
+
 ## Development
 
 ### Build
