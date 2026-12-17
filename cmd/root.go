@@ -16,7 +16,7 @@ var (
 	profile   string
 	resolve   bool
 	client    *tomapi.Client
-	Version   = "3.3.0"
+	Version   = "3.3.1"
 )
 
 var rootCmd = &cobra.Command{
