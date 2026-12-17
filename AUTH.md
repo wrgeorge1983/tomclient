@@ -199,7 +199,8 @@ Microsoft Entra ID (Azure AD) supports PKCE for public clients without requiring
 
 ### Token Management
 
-- Tokens expire based on provider settings (typically 1 hour)
+- The ID token is the one sent to Tom. Its lifetime is set by the provider, from a few minutes to an hour or more
+- With `oauth_use_refresh`, an expired token is refreshed on the next request. Commands that run at the same time share one refresh
 - Tokens validated automatically before each request
 - 60-second expiration buffer for safety
 - Clear error message if token expired: re-run `tomclient auth login`

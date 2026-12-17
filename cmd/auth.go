@@ -82,9 +82,11 @@ var authStatusCmd = &cobra.Command{
 			}
 
 			if token.IsValid() {
-				expiresIn := time.Until(token.ExpiresAt).Round(time.Second)
+				expiresIn := time.Until(token.Expiry()).Round(time.Second)
 				fmt.Printf("Status: ✅ Authenticated (expires in %v)\n", expiresIn)
 				fmt.Printf("Token Type: %s\n", token.TokenType)
+			} else if !token.NeedsLogin(cfg) {
+				fmt.Println("Status: Token expired - the next request will refresh it")
 			} else {
 				fmt.Println("Status: ❌ Token expired - run 'tomclient auth login'")
 			}

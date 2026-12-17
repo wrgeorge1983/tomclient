@@ -40,13 +40,17 @@ func GetTokenPath(configDir string) string {
 	return filepath.Join(configDir, "token.json")
 }
 
+// SaveToken stores the token, after any refresh in progress has finished.
 func SaveToken(token *TokenResponse, configDir string, provider string) error {
+	return withTokenLock(configDir, func() error {
+		return saveToken(token, configDir, provider)
+	})
+}
+
+// saveToken stores the token. The caller holds the token lock.
+func saveToken(token *TokenResponse, configDir string, provider string) error {
 	if configDir == "" {
 		configDir = GetConfigDir()
-	}
-
-	if err := os.MkdirAll(configDir, 0700); err != nil {
-		return fmt.Errorf("failed to create config directory: %w", err)
 	}
 
 	// Preserve existing refresh_token if server does not return a new one
@@ -93,7 +97,7 @@ func SaveToken(token *TokenResponse, configDir string, provider string) error {
 	}
 
 	tokenPath := GetTokenPath(configDir)
-	if err := os.WriteFile(tokenPath, data, 0600); err != nil {
+	if err := writeFileAtomic(tokenPath, data); err != nil {
 		return fmt.Errorf("failed to write token file: %w", err)
 	}
 
@@ -119,18 +123,33 @@ func LoadToken(configDir string) (*StoredToken, error) {
 	return &token, nil
 }
 
-// IsValid returns whether the currently used token is valid.
-// For OIDC we use the ID token; validate by its exp when present.
+// Expiry returns when the token sent to Tom expires. That is the ID token,
+// which can expire well before the access token that ExpiresAt describes.
+func (t *StoredToken) Expiry() time.Time {
+	if t.IDToken == "" {
+		return t.ExpiresAt
+	}
+	// The zero time, when there is no exp to read, counts as expired.
+	exp, _ := parseJWTExp(t.IDToken)
+	return exp
+}
+
+// IsValid returns whether the token sent to Tom has over a minute left.
 func (t *StoredToken) IsValid() bool {
-	if t.IDToken != "" {
-		if exp, ok := parseJWTExp(t.IDToken); ok {
-			return time.Now().Before(exp.Add(-60 * time.Second))
-		}
-		// If we cannot parse, be conservative and treat as expired
+	return time.Now().Before(t.Expiry().Add(-60 * time.Second))
+}
+
+func (t *StoredToken) canRefresh(config *Config) bool {
+	return config.OAuthUseRefresh && t.RefreshToken != ""
+}
+
+// NeedsLogin returns whether the token has expired with no way to refresh it.
+func (t *StoredToken) NeedsLogin(config *Config) bool {
+	if t.IsValid() {
 		return false
 	}
-	// Fallback: access token expiry
-	return time.Now().Before(t.ExpiresAt.Add(-60 * time.Second))
+	refreshExpired := !t.RefreshExpiresAt.IsZero() && time.Now().After(t.RefreshExpiresAt)
+	return refreshExpired || !t.canRefresh(config)
 }
 
 // GetToken returns the ID token; we no longer fall back to access tokens.
@@ -160,10 +179,13 @@ func parseJWTExp(jwt string) (time.Time, bool) {
 	return time.Unix(claims.Exp, 0), true
 }
 
+// DeleteToken removes the token, after any refresh in progress has finished.
 func DeleteToken(configDir string) error {
-	tokenPath := GetTokenPath(configDir)
-	if err := os.Remove(tokenPath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("failed to delete token file: %w", err)
-	}
-	return nil
+	return withTokenLock(configDir, func() error {
+		tokenPath := GetTokenPath(configDir)
+		if err := os.Remove(tokenPath); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("failed to delete token file: %w", err)
+		}
+		return nil
+	})
 }

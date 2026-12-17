@@ -16,6 +16,10 @@ import (
 	"tomclient/auth/providers"
 )
 
+// Requests to the provider need a time limit, because other processes wait for
+// a refresh to finish.
+var providerClient = &http.Client{Timeout: 30 * time.Second}
+
 type OIDCDiscovery struct {
 	AuthorizationEndpoint string `json:"authorization_endpoint"`
 	TokenEndpoint         string `json:"token_endpoint"`
@@ -32,7 +36,7 @@ type OAuthFlow struct {
 }
 
 func discoverOIDCEndpoints(discoveryURL string) (*OIDCDiscovery, error) {
-	resp, err := http.Get(discoveryURL)
+	resp, err := providerClient.Get(discoveryURL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch OIDC discovery document: %w", err)
 	}
@@ -195,7 +199,7 @@ func (f *OAuthFlow) ExchangeCodeForToken(code string) (*TokenResponse, error) {
 		redirectURI,
 	)
 
-	resp, err := http.PostForm(f.Discovery.TokenEndpoint, data)
+	resp, err := providerClient.PostForm(f.Discovery.TokenEndpoint, data)
 	if err != nil {
 		return nil, fmt.Errorf("token request failed: %w", err)
 	}
@@ -232,7 +236,7 @@ func RefreshAccessToken(config *Config, refreshToken string) (*TokenResponse, er
 	}
 
 	data := provider.BuildRefreshRequest(refreshToken, config.OAuthClientID, config.OAuthClientSecret)
-	resp, err := http.PostForm(discovery.TokenEndpoint, data)
+	resp, err := providerClient.PostForm(discovery.TokenEndpoint, data)
 	if err != nil {
 		return nil, fmt.Errorf("refresh request failed: %w", err)
 	}
